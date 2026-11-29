@@ -1,6 +1,9 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    # PostgreSQL 19 (matches the PG 19 that pglite 0.6 embeds for tests). Upgrading an
+    # install that used postgres:17 + the old jobflow-pgdata volume: scripts/db/upgrade-postgres.sh
+    # (see docs/operations/deployment.md).
+    image: postgres:19-alpine
     container_name: jobflow-db
     restart: unless-stopped
     environment:
@@ -8,7 +11,9 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-jobflow}
       - POSTGRES_DB=${POSTGRES_DB:-jobflow}
     volumes:
-      - jobflow-pgdata:/var/lib/postgresql/data
+      # 18+ images keep data in /var/lib/postgresql/<major>/docker; mount the parent so a
+      # future major upgrade can run pg_upgrade --link on the same volume.
+      - jobflow-postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobflow} -d ${POSTGRES_DB:-jobflow}"]
       interval: 5s
@@ -57,4 +62,4 @@ services:
         done
 
 volumes:
-  jobflow-pgdata:
+  jobflow-postgres:

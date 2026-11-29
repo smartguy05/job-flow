@@ -10,7 +10,11 @@ import * as schema from "./schema";
 // Use an embedded in-process Postgres (pglite) for tests, real postgres.js otherwise.
 // pglite gives each vitest file (isolate: true → own process) a fresh in-memory DB.
 // Importing PGlite does not instantiate the wasm engine; only `new PGlite()` does.
-const usePglite = process.env.NODE_ENV === "test" || process.env.USE_PGLITE === "1";
+// USE_PGLITE=0 forces postgres.js even under NODE_ENV=test (real-server test runs, see
+// vitest.setup.ts / TEST_DATABASE_URL).
+const usePglite =
+  process.env.USE_PGLITE === "1" ||
+  (process.env.NODE_ENV === "test" && process.env.USE_PGLITE !== "0");
 
 type PgliteDb = ReturnType<typeof drizzlePglite<typeof schema>>;
 type PostgresDb = ReturnType<typeof drizzlePg<typeof schema>>;

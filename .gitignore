@@ -42,3 +42,6 @@ next-env.d.ts
 
 # app data (sqlite db + generated resume files)
 /data
+
+# database backups (scripts/db/backup.sh, upgrade-postgres.sh)
+/backups/

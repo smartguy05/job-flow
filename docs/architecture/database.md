@@ -2,17 +2,37 @@
 
 Implemented in `src/db/index.ts`. Uses Drizzle ORM over two interchangeable drivers.
 
+## Versions
+
+| Component | Version | Notes |
+|---|---|---|
+| PostgreSQL server (Compose) | 19 (`postgres:19-alpine`) | Upgrading from 17: [deployment](../operations/deployment.md#upgrading-postgresql-17--19) |
+| `drizzle-orm` / `drizzle-kit` | 0.45.x / 0.31.x | Latest stable line (1.0 is still a release candidate) |
+| `postgres` (postgres.js) | 4.x | See notes below |
+| `@electric-sql/pglite` | 0.6.x | Embeds PostgreSQL 19, so tests run the same major as production |
+
+postgres.js 4 notes (verified by `src/db/driver.test.ts` against a real PG 19 server):
+
+- **ESM-only** — the default import `import postgres from "postgres"` is unchanged.
+- **Server-side parameter typing** (`infer: false` default). Drizzle serializes `Date`,
+  boolean, bytea and array parameters per column, so no `infer: true` override is needed;
+  Dates round-trip exactly, including when the process is not in UTC.
+- **`PGSSLMODE` is now honored** — see [configuration](../operations/configuration.md).
+- `bytea` comes back as a `Buffer` (pglite returns `Uint8Array`); the schema's custom
+  `bytea` type normalizes both to `Buffer`.
+
 ## Driver selection
 
 ```
-usePglite = NODE_ENV === "test" || USE_PGLITE === "1"
+usePglite = USE_PGLITE === "1" || (NODE_ENV === "test" && USE_PGLITE !== "0")
 ```
 
 - **Production/dev** → `postgres.js` (`drizzle-orm/postgres-js`), connecting to
   `DATABASE_URL` (pool `max: 10`).
 - **Tests** → `@electric-sql/pglite` (`drizzle-orm/pglite`), an in-process Postgres. With
-  Vitest `isolate: true`, each test file gets its own fresh in-memory DB. See
-  [testing](../operations/testing.md).
+  Vitest `isolate: true`, each test file gets its own fresh in-memory DB. `USE_PGLITE=0`
+  forces postgres.js under test, which the optional real-server run (`TEST_DATABASE_URL`)
+  uses. See [testing](../operations/testing.md).
 
 Both expose the identical `PgDatabase` query-builder API, so all call sites are
 driver-agnostic. The exported `Db` type is the `postgres.js` type; the pglite instance is
@@ -55,8 +75,9 @@ generating, verify against a throwaway Postgres:
 
 ```bash
 docker run -d --name pgtest -e POSTGRES_USER=jobflow -e POSTGRES_PASSWORD=jobflow \
-  -e POSTGRES_DB=jobflow -p 55432:5432 postgres:17-alpine
+  -e POSTGRES_DB=jobflow -p 55432:5432 postgres:19-alpine
 DATABASE_URL=postgres://jobflow:jobflow@localhost:55432/jobflow npx drizzle-kit migrate
+TEST_DATABASE_URL=postgres://jobflow:jobflow@localhost:55432/jobflow npm test   # whole suite on postgres.js
 docker rm -f pgtest
 ```
 
