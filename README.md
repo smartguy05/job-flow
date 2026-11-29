@@ -77,8 +77,8 @@ use an in-process Postgres (`pglite`) — no external database needed: `npm test
 ## Backup
 
 Everything (applications, resumes + their files, career data, settings) is in Postgres.
-Back up the `jobflow-pgdata` volume, e.g.:
+Back it up with `scripts/db/backup.sh` (restore with `scripts/db/restore.sh`).
 
-```bash
-docker exec jobflow-db pg_dump -U jobflow jobflow > jobflow-backup.sql
-```
+Upgrading an existing install from PostgreSQL 17 (volume `jobflow-pgdata`) to 19: run
+`scripts/db/upgrade-postgres.sh` after pulling. See
+[deployment](docs/operations/deployment.md#upgrading-postgresql-17--19).

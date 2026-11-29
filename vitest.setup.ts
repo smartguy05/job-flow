@@ -2,7 +2,28 @@
 // globals). Uses an embedded in-process Postgres (pglite) so every file gets an isolated
 // DB, migrated + seeded with a test user here.
 
-process.env.USE_PGLITE = "1";
+// Optional: TEST_DATABASE_URL=postgres://… runs the suite through postgres.js against a
+// real server instead. Each test file gets its own throwaway database (created here,
+// dropped after the file) so files stay isolated exactly as with pglite.
+const testDbUrl = process.env.TEST_DATABASE_URL;
+if (testDbUrl) {
+  const { default: postgres } = await import("postgres");
+  const name = `jobflow_test_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
+  const admin = postgres(testDbUrl, { max: 1, onnotice: () => {} });
+  await admin.unsafe(`CREATE DATABASE "${name}"`);
+  await admin.end();
+  const url = new URL(testDbUrl);
+  url.pathname = `/${name}`;
+  process.env.DATABASE_URL = url.toString();
+  process.env.USE_PGLITE = "0";
+  afterAll(async () => {
+    const dropper = postgres(testDbUrl, { max: 1, onnotice: () => {} });
+    await dropper.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+    await dropper.end();
+  });
+} else {
+  process.env.USE_PGLITE = "1";
+}
 process.env.SESSION_SECRET ||= "test-session-secret-at-least-32-characters-long";
 process.env.APP_BASE_URL ||= "http://localhost:3000";
 process.env.OIDC_ISSUER ||= "https://authentik.test/application/o/jobflow";

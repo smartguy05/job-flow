@@ -22,6 +22,22 @@ process, so each gets a fresh in-memory pglite DB. Setup:
 3. Seeds one test user and exposes `globalThis.__testUserId` and `globalThis.__testCookie`
    (a sealed session cookie for that user).
 
+### Optional: run against a real Postgres
+
+Set `TEST_DATABASE_URL` to a server you can create databases on, and the suite runs through
+**postgres.js** instead of pglite (`USE_PGLITE=0`). Each test file creates its own
+`jobflow_test_<pid>_<rand>` database and drops it afterwards, so files stay isolated:
+
+```bash
+docker run -d --name pgtest -e POSTGRES_USER=jobflow -e POSTGRES_PASSWORD=jobflow \
+  -p 55432:5432 postgres:19-alpine
+TEST_DATABASE_URL=postgres://jobflow:jobflow@localhost:55432/jobflow npm test
+```
+
+Use it after driver or server upgrades. `src/db/driver.test.ts` holds the driver contract
+tests (timestamps incl. non-UTC `TZ`, `date` strings, `bytea`, booleans, `inArray`,
+transactions).
+
 ## Helpers (`src/test/req.ts`)
 
 - `req(url, method?, body?, headers?)` — `NextRequest` **authenticated** as the seeded

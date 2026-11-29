@@ -19,7 +19,9 @@ All configuration is via environment variables (see `.env.example`). Two layers:
 | `ANTHROPIC_API_KEY` | one of | Anthropic key (operator-wide). |
 | `OPENAI_API_KEY` | one of | OpenAI key (operator-wide). At least one provider key is required. **Also required for interview-debrief audio transcription** (Whisper), even when the chat provider is Anthropic — Anthropic has no transcription endpoint. Without it, pasting a transcript still works; audio upload is disabled. |
 | `CRON_SECRET` | optional | If set, `POST /api/cron/reminders` requires header `x-cron-secret`. |
-| `USE_PGLITE` | optional | `1` forces the in-process test DB (auto-on when `NODE_ENV=test`). |
+| `USE_PGLITE` | optional | `1` forces the in-process test DB (auto-on when `NODE_ENV=test`); `0` forces postgres.js even under test. |
+| `TEST_DATABASE_URL` | optional (tests) | Runs the test suite against a real Postgres via postgres.js. See [testing](testing.md). |
+| `PGSSLMODE` | optional | Read by postgres.js 4. `require` forces TLS and fails without it; leave unset for the Compose network. `sslmode=` in `DATABASE_URL` also works. |
 | `SKIP_DB_MIGRATE` | optional | `1` skips the startup migration hook. |
 
 ### Notes
